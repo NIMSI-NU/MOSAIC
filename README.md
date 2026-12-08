@@ -17,3 +17,9 @@ Included in the repository is a 'test_mosaic.py' file, which will run MOSAIC on 
 An important file is the 'props.json' file, which defines the properties of the processing and segmentation. If the variable 'isMoving' is 'True', then the 'toolpathFile' variable must be given or else the program will throw an error. Details on the formatting for the props.json and toolpath file are given in another section.
 
 The files that are processed will be saved to the same experimental folder for simplicity, with a new folder being generated for the process images and segmentation images separately.
+
+## Citation
+This work was submitted to the International Symposium on Flexible Automation 2026 in Okayama, Japan. It was accepted and fast-tracked for publication in the Journal of Manufacturing Processes. The link is [here](https://doi.org/10.1016/j.jmapro.2026.09.058) for the published paper paper. The open-acess arXiv link is [here](https://arxiv.org/abs/2606.16186). 
+
+The article should be cited as the following:
+G. Mathesen, K. Mumm, C. Taylor, and J. Cao, “MOSAIC: Mobile object segmentation under adverse imaging conditions for rapid L-PBF keyhole behavior characterization,” Journal of Manufacturing Processes, vol. 177, pp. 1–10, Nov. 2026, doi: 10.1016/j.jmapro.2026.09.058.
