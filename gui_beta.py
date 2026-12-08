@@ -834,14 +834,32 @@ class ToolpathTab(ttk.Frame):
                    command=self._gen_toolpath).pack(pady=4)
         ttk.Button(button_frame, text="Save Toolpath",
                    command=self._save_toolpath).pack(pady=4)
+        ttk.Button(button_frame, text="Reset Toolpath",
+                   command=self._reset_toolpath).pack(pady=4)
 
         self.click_canvas.canvas.bind("<ButtonPress-3>", self._update_treeview_click)
+        self.click_canvas.canvas.bind("<ButtonPress-2>", self._update_treeview_click)
 
     def _reload_img(self):
         if self.app.fro is None:
             messagebox.showwarning("Warning", "Load images first.")
             return
+        self._reset_toolpath(log=False)
         self.click_canvas.load_stack(self.app.fro.openFrames, self.app.fro.openedFrameNums)
+
+    def _reset_toolpath(self, log=True):
+        """Clear selected points and the toolpath attached to the current images."""
+        self.click_canvas.last_click = None
+        self.click_canvas.list_clicks = None
+        self.click_canvas.canvas.delete("dot")
+        self.point_list.delete(*self.point_list.get_children())
+        props = getattr(self.app.fro, "procProps", None)
+        if props is not None:
+            props.toolpathArr = None
+            props.toolpathFile = None
+        self.app.load_tab.toolpath_file.set("")
+        if log:
+            self.app.log("Toolpath reset.", "success")
     
     def _update_treeview_click(self, event):
         self.click_canvas._draw_dot(event)
@@ -875,7 +893,8 @@ class ToolpathTab(ttk.Frame):
         self.app.log("Toolpath generated and saved to current frame object")
 
     def _save_toolpath(self):
-        if self.app.fro.procProps.toolpathArr is None:
+        props = getattr(self.app.fro, "procProps", None)
+        if props is None or getattr(props, "toolpathArr", None) is None:
             messagebox.showerror("Toolpath Save Error", "There is no toolpath array to save. Please generate one")
             return
         
@@ -990,6 +1009,9 @@ class PropsTab(ttk.Frame):
         self.s_maskHi     = LabeledEntry(seg_card, "Init Mask Level (core)")
         self.s_maskHi.pack(fill="x", padx=4, pady=1)
 
+        self.s_maskAvoid   = LabeledEntry(seg_card, "Avoid Mask Level")
+        self.s_maskAvoid.pack(fill="x", padx=4, pady=1)
+
         self.s_pepper     = LabeledEntry(seg_card, "Remove Pepper Thresh")
         self.s_pepper.pack(fill="x", padx=4, pady=1)
 
@@ -1044,9 +1066,10 @@ class PropsTab(ttk.Frame):
             self.s_excludeSpan.set(getattr(s, "excludeMinSpan", 50))
             self.s_numLevels.set(getattr(s, "numLevels", 5))
             self.s_numBins.set(getattr(s, "numBins", 25))
-            ml = getattr(s, "initMaskLevels", [3, 3])
+            ml = getattr(s, "initMaskLevels", [3, 3, 1])
             self.s_maskLo.set(ml[0])
             self.s_maskHi.set(ml[1])
+            self.s_maskAvoid.set(ml[2])
             self.s_pepper.set(getattr(s, "remvPepperThresh", 64))
             self.s_fillHoles.set(getattr(s, "fillHolesThresh", 600))
             self.s_openRad.set(getattr(s, "sepOpeningRad", 2))
@@ -1081,7 +1104,8 @@ class PropsTab(ttk.Frame):
             "numLevels":         int(self.s_numLevels.get()),
             "numBins":           int(self.s_numBins.get()),
             "initMaskLevels":    [int(self.s_maskLo.get()),
-                                  int(self.s_maskHi.get())],
+                                  int(self.s_maskHi.get()),
+                                  int(self.s_maskAvoid.get())],
             "remvPepperThresh":  int(self.s_pepper.get()),
             "fillHolesThresh":   int(self.s_fillHoles.get()),
             "sepOpeningRad":     float(self.s_openRad.get()),
@@ -1144,6 +1168,7 @@ class PropsTab(ttk.Frame):
             if "initMaskLevels" in seg:
                 self.s_maskLo.set(seg["initMaskLevels"][0])
                 self.s_maskHi.set(seg["initMaskLevels"][1])
+                self.s_maskAvoid.set(seg["initMaskLevels"][2])
             if "remvPepperThresh" in seg: self.s_pepper.set(seg["remvPepperThresh"])
             if "fillHolesThresh"  in seg: self.s_fillHoles.set(seg["fillHolesThresh"])
             if "sepOpeningRad"    in seg: self.s_openRad.set(seg["sepOpeningRad"])
@@ -1243,6 +1268,11 @@ class RunTab(ttk.Frame):
 
         SectionHeader(left, "Save Outputs").pack(fill="x", padx=4, pady=(4, 4))
 
+        self.output_folder = LabeledEntry(left, "Output Parent Folder",
+                                          browse=self._browse_output_folder)
+        self.output_folder.pack(fill="x", padx=4, pady=2)
+        ttk.Label(left, text="Leave blank to save under the image source folder.",
+                  style="CardSec.TLabel").pack(anchor="w", padx=12, pady=(0, 4))
         self.proc_folder = LabeledEntry(left, "Proc Subfolder", value="processedImages")
         self.proc_folder.pack(fill="x", padx=4, pady=2)
         self.seg_folder  = LabeledEntry(left, "Seg Subfolder",  value="segmentedImages")
@@ -1458,16 +1488,38 @@ class RunTab(ttk.Frame):
             self._request_full_stop = True
             self.app.log("Attempting to stop the full pipeline...", "accent")
 
+    def _browse_output_folder(self):
+        current = self.output_folder.get().strip()
+        if not current and self.app.fro is not None:
+            current = self.app.fro.files.basePath
+        folder = filedialog.askdirectory(
+            title="Select Output Parent Folder",
+            initialdir=current or os.getcwd())
+        if folder:
+            self.output_folder.set(folder)
+
+    def _output_path(self, subfolder):
+        parent = self.output_folder.get().strip() or self.app.fro.files.basePath
+        parent = os.path.abspath(parent)
+        subfolder = subfolder.strip()
+        destination = os.path.abspath(os.path.join(parent, subfolder))
+        if (not subfolder or os.path.isabs(subfolder)
+                or destination == parent
+                or os.path.commonpath([parent, destination]) != parent):
+            raise ValueError("Enter a subfolder within the output parent folder.")
+        return destination
+
     def _save_proc(self):
         if not MOSAIC_AVAILABLE: return
         fro = self.app.fro
         if fro is None or not hasattr(fro, "procFrames"):
             messagebox.showwarning("Warning", "No processed images to save."); return
         try:
+            destination = self._output_path(self.proc_folder.get())
             mosaic.core.save_proc_img(fro,
-                folderTitle=self.proc_folder.get(),
+                folderTitle=destination,
                 fileType=self.save_ext.get())
-            self.app.log(f"Processed images saved to …/{self.proc_folder.get()}", "success")
+            self.app.log(f"Processed images saved to {destination}", "success")
         except Exception as e:
             self.app.log(f"Save error: {e}", "error")
 
@@ -1477,10 +1529,11 @@ class RunTab(ttk.Frame):
         if fro is None or not hasattr(fro, "segFrames"):
             messagebox.showwarning("Warning", "No segmented images to save."); return
         try:
+            destination = self._output_path(self.seg_folder.get())
             mosaic.core.save_seg_img(fro,
-                folderTitle=self.seg_folder.get(),
+                folderTitle=destination,
                 fileType=self.save_ext.get())
-            self.app.log(f"Segmented images saved to …/{self.seg_folder.get()}", "success")
+            self.app.log(f"Segmented images saved to {destination}", "success")
         except Exception as e:
             self.app.log(f"Save error: {e}", "error")
 

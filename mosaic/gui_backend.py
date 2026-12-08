@@ -73,7 +73,6 @@ def gui_run_segmentation(fro: FrameObject, segmentList: np.array, idxNum: int):
         return fro
     else:
         idxProc = np.nonzero(segmentList[idxNum] == fro.procFrameNums)[0][0]
-        print(idxProc)
         segImgi = multi_level_otsu(fro.procFrames[idxProc, :, :],
                                    numLevels=fro.segProps.numLevels,
                                    bins=fro.segProps.numBins)

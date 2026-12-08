@@ -96,9 +96,9 @@ def single_img_process(img: np.array, background: np.array,
                        smooth_func: Callable[[np.array, ProcessingProps], np.array],
                        mask: np.array, cropShape: tuple):
     if props.useAbs:
-        diffImg_full = np.abs(img - background)
+        diffImg_full = np.abs(img.astype(np.int16) - background.astype(np.int16))
     else:
-        diffImg_full = img - background
+        diffImg_full = img.astype(np.int16) - background.astype(np.int16)
     
     diffImg_full = exposure.rescale_intensity(diffImg_full, out_range=(0,1))
     

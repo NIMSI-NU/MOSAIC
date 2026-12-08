@@ -1,13 +1,13 @@
 {
    "processing_props": {
-    "isMoving": false,
-    "window": [-100, 150, 200, 250],
+    "isMoving": true,
+    "window": [-200, 0, 400, 170],
     "backgroundType": "uniform",
     "backgroundProp1": 10,
     "useAbs": false,
-    "invertVal": false,
+    "invertVal": true,
     "butterworthCutoff": 0.2,
-    "rescaleIntens": [1, 1],
+    "rescaleIntens": [2, 2],
     "useMedian": true,
     "medianSize": 3,
     "timeFunc": true
@@ -16,8 +16,8 @@
       "stationaryImgType": "median",
       "excludeImg": false,
       "numLevels": 5,
-      "numBins": 25,
-      "initMaskLevels": [3, 3, 1],
+      "numBins": 50,
+      "initPercThresh": [3, 3, 1],
       "fillHolesThresh": 600,
       "sepOpeningRad": 2,
       "overlapThres": 0.1,

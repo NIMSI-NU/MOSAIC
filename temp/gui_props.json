@@ -1,39 +1,40 @@
 {
    "processing_props": {
-      "isMoving": false,
-      "backgroundType": "mean_excluded",
-      "backgroundProp1": 1.0,
-      "butterworthCutoff": 0.2,
+      "isMoving": true,
+      "backgroundType": "uniform",
+      "backgroundProp1": 25.0,
+      "butterworthCutoff": 0.25,
       "rescaleIntens": [
          1.0,
          1.0
       ],
-      "useMedian": false,
+      "useMedian": true,
       "medianSize": 3,
-      "useAbs": true,
-      "invertVal": false,
-      "timeFunc": true,
+      "useAbs": false,
+      "invertVal": true,
+      "timeFunc": false,
       "window": [
+         -300,
          0,
-         0,
-         0,
-         0
+         600,
+         350
       ]
    },
    "segmentation_props": {
       "stationaryImgType": "median",
-      "excludeImg": true,
-      "excludeMinSpan": 50,
+      "excludeImg": false,
+      "excludeMinSpan": 5,
       "numLevels": 5,
       "numBins": 25,
       "initMaskLevels": [
          3,
-         3
+         3,
+         1
       ],
       "remvPepperThresh": 64,
-      "fillHolesThresh": 600,
+      "fillHolesThresh": 1000,
       "sepOpeningRad": 2.0,
-      "overlapThres": 0.4,
-      "expDilationRad": 5.0
+      "overlapThres": 0.01,
+      "expDilationRad": 3.0
    }
 }
